@@ -2,7 +2,7 @@
 """Pair the chapter files of two editions for chapter-by-chapter alignment.
 
 Reads the sentence_chapters/ folders written by the OCR-to-TEI pipeline and pairs chapters by their
-number (CAPÍTULO XII, Chapter 12, Kapitel XII ...), read from the first lines of each file:
+number (CAPÍTULO XII, CAPÍTULO PRIMERO, Chapter 12 ...), read from the first lines of each file:
 
   * a file without a chapter number (a line misread as a heading, "FIN") is attached to the chapter
     before it; a file before the first chapter (introduction) counts as chapter 0;
@@ -21,7 +21,19 @@ import sys
 import unicodedata
 from pathlib import Path
 
-CHAPTER = re.compile(r"^(?:CAP\w{0,3}TULO|CHAPTER|KAPITEL|CHAPITRE|CAPITOLO)\s+([IVXLCDM0-9 .,]+)\s*$", re.I)
+CHAPTER = re.compile(r"^(?:CAP\w{0,3}TULO|CHAPTER|KAPITEL|CHAPITRE|CAPITOLO)\s+([\w .,-]+?)\s*[.:]?\s*$", re.I)
+# Spelled-out numbers (Spanish ordinals and cardinals, English), after accents are removed
+WORDS = {
+    "primero": 1, "primer": 1, "segundo": 2, "tercero": 3, "tercer": 3, "cuarto": 4, "quinto": 5,
+    "sexto": 6, "septimo": 7, "setimo": 7, "octavo": 8, "noveno": 9, "nono": 9, "decimo": 10,
+    "undecimo": 11, "duodecimo": 12, "vigesimo": 20, "trigesimo": 30,
+    "uno": 1, "dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6, "siete": 7, "ocho": 8,
+    "nueve": 9, "diez": 10, "once": 11, "doce": 12, "trece": 13, "catorce": 14, "quince": 15,
+    "first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5, "sixth": 6, "seventh": 7,
+    "eighth": 8, "ninth": 9, "tenth": 10,
+    "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
+    "nine": 9, "ten": 10,
+}
 ROMAN = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100, "D": 500, "M": 1000}
 
 
@@ -30,6 +42,14 @@ def fold(s):
 
 
 def number(token):
+    words = re.findall(r"[a-z]+", token.lower())
+    if words and all(w in WORDS or w == "y" for w in words) and any(w in WORDS for w in words):
+        return sum(WORDS[w] for w in words if w in WORDS)       # decimo tercero = 13
+    for prefix, base in (("decimo", 10), ("vigesimo", 20), ("trigesimo", 30)):
+        if len(words) == 1 and words[0].startswith(prefix) and words[0][len(prefix):] in WORDS:
+            return base + WORDS[words[0][len(prefix):]]             # decimotercero = 13
+    if re.search(r"[^IVXLCDM0-9 .,-]", token.upper()):
+        return None                                                  # unknown word, not a numeral
     t = re.sub(r"[^IVXLCDM0-9]", "", token.upper())
     if not t:
         return None
