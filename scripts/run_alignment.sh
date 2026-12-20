@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Run COMUTE on the two editions named in config.sh.
+#   bash scripts/run_alignment.sh book            whole book in one run
+#   bash scripts/run_alignment.sh pairs [N ...]   chapter pairs from pairs.tsv (all, or the pair numbers given)
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")/.." && pwd)"
+source "$HERE/config.sh"
+MODE="${1:-pairs}"; shift || true
+OUT="$HERE/$RESULTS"; mkdir -p "$OUT"
+run() {  # run <file A> <file B> <output html>
+  echo ">> $(basename "$1")  +  $(basename "$2")  ->  $(basename "$3")"
+  local a b; a=$(realpath "$1"); b=$(realpath "$2")
+  ( cd "$COMUTE_DIR" && CUDA_VISIBLE_DEVICES="$GPU" uv run main.py "$a" "$b" --lang "$LANG_A" "$LANG_B" -o "$3" )
+}
+
+if [ "$MODE" = book ]; then
+  run "$EDITION_A/$STEM_A.sentences.txt" "$EDITION_B/$STEM_B.sentences.txt" "$OUT/${STEM_A}_${STEM_B}_book.html"
+  exit
+fi
+
+[ -f "$HERE/pairs.tsv" ] || { echo "pairs.tsv missing: run scripts/pair_chapters.py first"; exit 1; }
+tail -n +2 "$HERE/pairs.tsv" | while IFS= read -r row; do
+  pair=$(printf '%s' "$row" | cut -f1); fa=$(printf '%s' "$row" | cut -f2); fb=$(printf '%s' "$row" | cut -f3)
+  if [ "$#" -gt 0 ] && ! printf '%s\n' "$@" | grep -qx "$((10#$pair))"; then continue; fi
+  if [ -z "$fa" ] || [ -z "$fb" ]; then echo "skip pair $pair (one side empty)"; continue; fi
+  run "$fa" "$fb" "$OUT/${STEM_A}_${STEM_B}_ch${pair}.html" 2>&1 | tee "$OUT/${STEM_A}_${STEM_B}_ch${pair}.log"
+done

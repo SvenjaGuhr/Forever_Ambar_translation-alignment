@@ -1,0 +1,20 @@
+# Texts and alignment results (in-copyright novel and translations)
+data/
+results/
+*.txt
+!requirements*.txt
+*.html
+*.tsv
+*.log
+
+# Local settings and tools
+config.sh
+comute-public/
+.venv/
+__pycache__/
+cache/
+hf_cache/
+uv-python/
+
+# macOS
+.DS_Store

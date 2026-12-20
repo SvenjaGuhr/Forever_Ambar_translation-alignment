@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "Forever Amber translation alignment"
+authors:
+  - family-names: Guhr
+    given-names: Svenja
+type: software
+license: MIT
+date-released: 2026-12-19
+keywords:
+  - translation alignment
+  - COMUTE
+  - digital humanities
+repository-code: "https://github.com/SvenjaGuhr/Forever_Ambar_translation-alignment"
