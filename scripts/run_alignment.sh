@@ -3,13 +3,15 @@
 #   bash scripts/run_alignment.sh book            whole book in one run
 #   bash scripts/run_alignment.sh pairs [N ...]   chapter pairs from pairs.tsv (all, or the pair numbers given)
 # Pairs that already have a result are skipped, so an interrupted run can simply be restarted.
-# FORCE=1 bash scripts/run_alignment.sh pairs 3   recomputes pair 3. A failed pair does not stop the run.
+# FORCE=1 bash scripts/run_alignment.sh pairs 3   recomputes pair 3. A failed pair does not stop the run;
+# Ctrl-c stops the whole run.
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 source "$HERE/config.sh"
 MODE="${1:-pairs}"; shift || true
 OUT="$HERE/$RESULTS"; mkdir -p "$OUT"
 FAILED=()
+trap 'echo; echo "Interrupted: run stopped. Finished pairs are kept; restart to continue."; exit 130' INT TERM
 run() {  # run <file A> <file B> <output html>
   if [ -e "$3" ] && [ "${FORCE:-0}" != 1 ]; then echo "skip $(basename "$3") (already done)"; return 0; fi
   rm -f "$3"
