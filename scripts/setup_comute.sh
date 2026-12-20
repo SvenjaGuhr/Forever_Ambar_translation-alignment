@@ -20,6 +20,7 @@ else
   git clone https://gitlab.informatik.uni-halle.de/hesse/comute-public.git "$BASE/comute-public"
 fi
 cd "$BASE/comute-public"
+uv python pin 3.11   # fairseq (used by the LASER encoders) fails on newer Python versions
 uv sync
 
 cat <<EOF
