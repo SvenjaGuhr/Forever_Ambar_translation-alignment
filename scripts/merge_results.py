@@ -117,7 +117,9 @@ def span(map_rows, key):
                 if p and p not in out:
                     out.append(p)
         return " ".join(out)
-    return vals[0] if key == "page_start" else (vals[-1] if vals else "")
+    if not vals:
+        return ""                                   # e.g. the empty side of an only_A / only_B row
+    return vals[0] if key == "page_start" else vals[-1]
 
 
 # ----------------------------------------------------------------------------------------------
