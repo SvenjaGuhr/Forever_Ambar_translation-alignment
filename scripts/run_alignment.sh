@@ -17,6 +17,9 @@ run() {  # run <file A> <file B> <output html>
   rm -f "$3"
   echo ">> $(basename "$1")  +  $(basename "$2")  ->  $(basename "$3")"
   local a b; a=$(realpath "$1"); b=$(realpath "$2")
+  # COMUTE caches embeddings in its tmp/ folder by file name; a changed file with the same name
+  # would silently reuse the old ones, so remove them before every run
+  rm -f "$COMUTE_DIR/tmp/$(basename "$a")".* "$COMUTE_DIR/tmp/$(basename "$b")".*
   ( cd "$COMUTE_DIR" && CUDA_VISIBLE_DEVICES="$GPU" uv run main.py "$a" "$b" --lang "$LANG_A" "$LANG_B" -o "$3" < /dev/null )
 }
 
